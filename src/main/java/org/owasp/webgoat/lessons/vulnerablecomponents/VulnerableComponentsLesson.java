@@ -24,7 +24,18 @@ public class VulnerableComponentsLesson implements AssignmentEndpoint {
   @PostMapping("/VulnerableComponents/attack1")
   public @ResponseBody AttackResult completed(@RequestParam String payload) {
     XStream xstream = new XStream();
-    xstream.setClassLoader(Contact.class.getClassLoader());
+    xstream.setClassLoader(
+        new ClassLoader(Contact.class.getClassLoader()) {
+          @Override
+          public Class<?> loadClass(String name) throws ClassNotFoundException {
+            if (!name.startsWith("org.owasp.webgoat.lessons.vulnerablecomponents.")
+                && !name.startsWith("java.lang.")
+                && !name.startsWith("java.util.")) {
+              throw new ClassNotFoundException("Class not permitted by security policy: " + name);
+            }
+            return super.loadClass(name);
+          }
+        });
     xstream.alias("contact", ContactImpl.class);
     xstream.ignoreUnknownElements();
     Contact contact = null;
